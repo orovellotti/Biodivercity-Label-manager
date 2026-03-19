@@ -3,7 +3,7 @@ import { useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Leaf, Lock, Mail } from "lucide-react";
+import { Lock, Mail } from "lucide-react";
 import { Button, Input, Label } from "@/components/ui";
 import { useLoginMutation } from "@/hooks/use-api";
 import { useGetMe } from "@workspace/api-client-react";
@@ -40,10 +40,7 @@ export default function Login() {
       <div className="flex-1 flex flex-col justify-center px-4 sm:px-6 lg:flex-none lg:w-[480px] xl:w-[560px] bg-background">
         <div className="mx-auto w-full max-w-sm">
           <div className="flex items-center gap-3 mb-8">
-            <div className="h-12 w-12 rounded-xl bg-primary flex items-center justify-center shadow-lg shadow-primary/25">
-              <Leaf className="h-7 w-7 text-primary-foreground" />
-            </div>
-            <h1 className="text-3xl font-display font-bold text-foreground">BiodiverCity</h1>
+            <img src={`${import.meta.env.BASE_URL}images/biodivercity-logo.png`} alt="BiodiverCity" className="h-14" />
           </div>
           
           <h2 className="text-2xl font-bold tracking-tight text-foreground mb-2">Bienvenue</h2>

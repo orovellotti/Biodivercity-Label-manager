@@ -5,7 +5,7 @@ import { useLogoutMutation, useMarkNotificationReadMutation } from "@/hooks/use-
 import { useListNotifications } from "@workspace/api-client-react";
 import { 
   LayoutDashboard, FolderOpen, FileCheck, ShieldCheck, 
-  Users, Bell, LogOut, Menu, X, Leaf, ChevronDown
+  Users, Bell, LogOut, Menu, X, ChevronDown
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button, Badge } from "./ui";
@@ -14,7 +14,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const { data: user, isLoading } = useGetMe();
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
 
-  if (isLoading) return <div className="min-h-screen bg-background flex items-center justify-center"><Leaf className="h-8 w-8 text-primary animate-pulse" /></div>;
+  if (isLoading) return <div className="min-h-screen bg-background flex items-center justify-center"><img src={`${import.meta.env.BASE_URL}images/biodivercity-logo.png`} alt="BiodiverCity" className="h-12 animate-pulse" /></div>;
   if (!user) {
     const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     window.location.href = `${base}/login`;
@@ -34,8 +34,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         sidebarOpen ? "translate-x-0" : "-translate-x-full"
       )}>
         <div className="h-16 flex items-center px-6 border-b">
-          <Leaf className="h-6 w-6 text-primary mr-2" />
-          <span className="font-display font-bold text-xl text-foreground tracking-tight">BiodiverCity</span>
+          <img src={`${import.meta.env.BASE_URL}images/biodivercity-logo.png`} alt="BiodiverCity" className="h-9" />
           <button className="ml-auto lg:hidden" onClick={() => setSidebarOpen(false)}>
             <X className="h-5 w-5" />
           </button>
