@@ -172,9 +172,9 @@ function OverviewTab({ project }: { project: any }) {
               
               <div className="mt-6 flex items-center gap-2">
                 {project.scoring.eligible ? (
-                  <Badge variant="secondary" className="bg-green-100 text-green-800"><CheckCircle2 className="w-4 h-4 mr-1"/> Éligible au label</Badge>
+                  <Badge variant="secondary" className="bg-logo-green/15 text-logo-green"><CheckCircle2 className="w-4 h-4 mr-1"/> Éligible au label</Badge>
                 ) : (
-                  <Badge variant="secondary" className="bg-red-100 text-red-800"><AlertCircle className="w-4 h-4 mr-1"/> Non éligible</Badge>
+                  <Badge variant="secondary" className="bg-destructive/10 text-destructive"><AlertCircle className="w-4 h-4 mr-1"/> Non éligible</Badge>
                 )}
                 <span className="text-sm text-muted-foreground">{project.scoring.eligibilityDetails}</span>
               </div>
@@ -225,18 +225,26 @@ function EvaluationTab({ projectId, projectStatus }: { projectId: number, projec
   const [selected, setSelected] = React.useState<any>(null);
   const readonly = projectStatus === 'certified' || projectStatus === 'audited';
 
-  const axes = [1, 2, 3, 4];
+  const AXES = [
+    { num: 1, name: "Engagement", subtitle: "L'engagement du maître d'ouvrage" },
+    { num: 2, name: "Moyens mis en œuvre", subtitle: "Le projet / maîtrise d'œuvre" },
+    { num: 3, name: "Bénéfices écologiques", subtitle: "Le potentiel écologique / écologue" },
+    { num: 4, name: "Bénéfices pour les usagers", subtitle: "L'usage / les utilisateurs" },
+  ];
 
   return (
     <div className="grid lg:grid-cols-3 gap-6">
       <div className="col-span-2 space-y-8">
-        {axes.map(axisNum => {
-          const axisEvals = evals?.filter(e => e.axisNumber === axisNum) || [];
+        {AXES.map(axis => {
+          const axisEvals = evals?.filter(e => e.axisNumber === axis.num) || [];
           if (axisEvals.length === 0) return null;
           
           return (
-            <div key={axisNum} className="space-y-3">
-              <h3 className="text-lg font-bold font-display border-b pb-2">Axe {axisNum}</h3>
+            <div key={axis.num} className="space-y-3">
+              <div className="border-b pb-2">
+                <h3 className="text-lg font-bold font-display">Axe {axis.num} — {axis.name}</h3>
+                <p className="text-xs text-muted-foreground mt-0.5">{axis.subtitle}</p>
+              </div>
               <div className="space-y-2">
                 {axisEvals.map(ev => (
                   <div 

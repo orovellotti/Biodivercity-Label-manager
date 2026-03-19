@@ -13,7 +13,7 @@ export default function Dashboard() {
 
   if (statsLoading || pipeLoading || gradesLoading) return <Layout><div className="animate-pulse h-64 bg-muted rounded-2xl" /></Layout>;
 
-  const COLORS = ['#15803D', '#4ADE80', '#FACC15']; // Construction, Life, Ready
+  const COLORS = ['#1C9AB7', '#E8922A', '#7CB342'];
 
   return (
     <Layout>
@@ -27,10 +27,10 @@ export default function Dashboard() {
       </PageHeader>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <StatCard title="Dossiers Totaux" value={stats?.totalProjects || 0} icon={<Building2 className="text-blue-500" />} />
-        <StatCard title="Projets Certifiés" value={stats?.certifiedProjects || 0} icon={<CheckCircle2 className="text-green-500" />} />
-        <StatCard title="En Cours d'Audit" value={stats?.pendingProjects || 0} icon={<Clock className="text-orange-500" />} />
-        <StatCard title="Évaluateurs Actifs" value={stats?.activeEvaluators || 0} icon={<Users className="text-purple-500" />} />
+        <StatCard title="Dossiers Totaux" value={stats?.totalProjects || 0} icon={<Building2 className="text-logo-blue" />} />
+        <StatCard title="Projets Certifiés" value={stats?.certifiedProjects || 0} icon={<CheckCircle2 className="text-logo-green" />} />
+        <StatCard title="En Cours d'Audit" value={stats?.pendingProjects || 0} icon={<Clock className="text-logo-orange" />} />
+        <StatCard title="Évaluateurs Actifs" value={stats?.activeEvaluators || 0} icon={<Users className="text-logo-blue" />} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">

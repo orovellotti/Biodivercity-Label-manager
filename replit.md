@@ -112,6 +112,27 @@ Eligibility rule: no D or E grade on any axis AND at least one A grade
 
 Every package extends `tsconfig.base.json` with `composite: true`. Root `tsconfig.json` lists all packages as project references. Always typecheck from root: `pnpm run typecheck`.
 
+## Brand & Design
+
+- Official BiodiverCity logo: `public/images/biodivercity-logo.png`
+- Primary color (logo blue): `#1C9AB7` / HSL 193 68% 48% — CSS var `--logo-blue`
+- Accent color (logo orange): `#E8922A` / HSL 30 85% 52% — CSS var `--logo-orange`
+- Ecological green: `#7CB342` — CSS var `--logo-green`
+- Login page gradient uses `--logo-blue` overlay
+- 4 official axes with proper French: Engagement, Moyens mis en œuvre, Bénéfices écologiques, Bénéfices pour les usagers
+
 ## Seeded Data
 
-5 demo projects, 6 users, 2 referentials (construction + life) with 14 criteria each across 4 axes.
+10 real BiodiverCity-labeled projects from [cibi-biodivercity.com](https://cibi-biodivercity.com/les-projets-labellises/):
+- **Biotope** – Lille (30 000 m², Linkcity Nord-Est) — Certified
+- **Issy Cœur de Ville** – Issy-les-Moulineaux (forêt urbaine, Altarea) — Certified
+- **Campus Evergreen** – Montrouge (200 000 m², Crédit Agricole, Life label) — Certified
+- **Cap 3000** – Saint-Laurent-du-Var (17 760 m² jardins) — Evaluating
+- **Seine Musicale** – Boulogne-Billancourt (6 755 m² jardins sur toit) — Verification
+- **Challenger** – Vélizy (36 ha, Dassault Systèmes, Life label) — Certified
+- **Eikenøtt** – Gland, Suisse (450 logements, zéro voiture) — Certified
+- **Neo-C** – Nanterre (197 logements) — Submitted
+- **Orée du Lac** – Bordeaux (corridors écologiques) — Draft
+- **Hub Bolloré Logistics** – Roissy CDG (35 000 m² entrepôts) — Evaluating
+
+7 users, 2 referentials (Construction + Life) with 14 criteria each across 4 axes. All certified projects have full evaluation scores.

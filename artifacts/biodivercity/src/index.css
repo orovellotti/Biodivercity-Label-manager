@@ -39,81 +39,84 @@
   --color-grade-d: hsl(var(--grade-d));
   --color-grade-e: hsl(var(--grade-e));
 
+  --color-logo-blue: hsl(var(--logo-blue));
+  --color-logo-orange: hsl(var(--logo-orange));
+  --color-logo-green: hsl(var(--logo-green));
+
   --radius-xl: 1rem;
   --radius-2xl: 1.5rem;
 }
 
 :root {
-  /* Nature-inspired modern enterprise theme */
-  --background: 120 20% 98%; /* Very light tint of green/gray */
-  --foreground: 142 40% 10%; 
+  --background: 198 30% 97%;
+  --foreground: 200 30% 12%;
   
   --card: 0 0% 100%;
-  --card-foreground: 142 40% 10%;
+  --card-foreground: 200 30% 12%;
   
   --popover: 0 0% 100%;
-  --popover-foreground: 142 40% 10%;
+  --popover-foreground: 200 30% 12%;
   
-  /* Forest Green */
-  --primary: 142 71% 29%;
+  --primary: 193 68% 48%;
   --primary-foreground: 0 0% 100%;
   
-  /* Soft Sage/Mint */
-  --secondary: 142 30% 90%;
-  --secondary-foreground: 142 71% 20%;
+  --secondary: 193 30% 92%;
+  --secondary-foreground: 193 68% 30%;
   
-  --muted: 120 20% 92%;
-  --muted-foreground: 142 10% 45%;
+  --muted: 198 20% 93%;
+  --muted-foreground: 200 10% 45%;
   
-  /* Earthy accent */
-  --accent: 35 40% 50%;
+  --accent: 30 85% 52%;
   --accent-foreground: 0 0% 100%;
   
   --destructive: 0 84% 60%;
   --destructive-foreground: 0 0% 100%;
   
-  --border: 142 20% 85%;
-  --input: 142 20% 85%;
-  --ring: 142 71% 29%;
+  --border: 198 20% 87%;
+  --input: 198 20% 87%;
+  --ring: 193 68% 48%;
 
-  /* Grades */
-  --grade-a: 142 71% 29%; /* Forest Green */
-  --grade-b: 84 81% 44%;  /* Lime Green */
-  --grade-c: 45 93% 47%;  /* Yellow/Orange */
-  --grade-d: 25 95% 53%;  /* Orange */
-  --grade-e: 0 84% 60%;   /* Red */
+  --grade-a: 88 50% 45%;
+  --grade-b: 152 55% 45%;
+  --grade-c: 45 93% 47%;
+  --grade-d: 30 85% 52%;
+  --grade-e: 0 84% 60%;
+
+  --logo-blue: 193 68% 48%;
+  --logo-orange: 30 85% 52%;
+  --logo-green: 88 50% 45%;
 
   --radius: 0.75rem;
 }
 
 .dark {
-  --background: 142 40% 5%;
-  --foreground: 120 20% 98%;
+  --background: 200 30% 6%;
+  --foreground: 198 20% 96%;
   
-  --card: 142 30% 8%;
-  --card-foreground: 120 20% 98%;
+  --card: 200 25% 9%;
+  --card-foreground: 198 20% 96%;
   
-  --popover: 142 30% 8%;
-  --popover-foreground: 120 20% 98%;
+  --popover: 200 25% 9%;
+  --popover-foreground: 198 20% 96%;
   
-  --primary: 142 60% 45%;
-  --primary-foreground: 142 40% 5%;
+  --primary: 193 65% 52%;
+  --primary-foreground: 200 30% 6%;
   
-  --secondary: 142 30% 15%;
-  --secondary-foreground: 120 20% 98%;
+  --secondary: 193 25% 16%;
+  --secondary-foreground: 198 20% 96%;
   
-  --muted: 142 20% 15%;
-  --muted-foreground: 142 10% 65%;
+  --muted: 200 20% 15%;
+  --muted-foreground: 198 10% 62%;
   
-  --accent: 35 40% 50%;
+  --accent: 30 80% 50%;
   --accent-foreground: 0 0% 100%;
   
   --destructive: 0 62% 30%;
-  --destructive-foreground: 120 20% 98%;
+  --destructive-foreground: 198 20% 96%;
   
-  --border: 142 20% 20%;
-  --input: 142 20% 20%;
-  --ring: 142 60% 45%;
+  --border: 200 20% 18%;
+  --input: 200 20% 18%;
+  --ring: 193 65% 52%;
 }
 
 @layer base {
@@ -128,7 +131,6 @@
     @apply font-semibold tracking-tight text-foreground;
   }
   
-  /* Custom scrollbar for webkit */
   ::-webkit-scrollbar {
     width: 8px;
     height: 8px;

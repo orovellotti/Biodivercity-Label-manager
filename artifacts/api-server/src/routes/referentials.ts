@@ -17,9 +17,9 @@ const router: IRouter = Router();
 
 const AXIS_NAMES: Record<number, string> = {
   1: "Engagement",
-  2: "Moyens mis en oeuvre / Projet",
-  3: "Benefices ecologiques",
-  4: "Benefices pour les usagers",
+  2: "Moyens mis en œuvre",
+  3: "Bénéfices écologiques",
+  4: "Bénéfices pour les usagers",
 };
 
 router.get("/referentials", async (_req, res): Promise<void> => {

@@ -106,7 +106,7 @@ export default function Login() {
           alt="Architecture and Nature"
           className="absolute inset-0 h-full w-full object-cover"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#1C9AB7]/80 via-black/30 to-transparent" />
         <div className="absolute bottom-12 left-12 right-12 text-white">
           <h2 className="text-4xl font-display font-bold mb-4">La nature au cœur de l'immobilier.</h2>
           <p className="text-lg text-white/80 max-w-xl">

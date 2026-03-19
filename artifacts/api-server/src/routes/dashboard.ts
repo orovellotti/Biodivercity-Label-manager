@@ -11,21 +11,21 @@ const router: IRouter = Router();
 
 const AXIS_NAMES: Record<number, string> = {
   1: "Engagement",
-  2: "Moyens mis en oeuvre / Projet",
-  3: "Benefices ecologiques",
-  4: "Benefices pour les usagers",
+  2: "Moyens mis en œuvre",
+  3: "Bénéfices écologiques",
+  4: "Bénéfices pour les usagers",
 };
 
 const STATUS_LABELS: Record<string, string> = {
   draft: "Brouillon",
   submitted: "Soumis",
-  evaluating: "En evaluation",
+  evaluating: "En évaluation",
   correction: "En correction",
-  verification: "En verification",
-  audited: "Audite",
-  certified: "Certifie",
-  refused: "Refuse",
-  expired: "Expire",
+  verification: "En vérification",
+  audited: "Audité",
+  certified: "Certifié",
+  refused: "Refusé",
+  expired: "Expiré",
 };
 
 router.get("/dashboard/stats", async (_req, res): Promise<void> => {
