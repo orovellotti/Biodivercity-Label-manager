@@ -3,13 +3,32 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: BiodiverCity Label Management API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication
+  - name: users
+    description: User management
+  - name: projects
+    description: Project/dossier management
+  - name: referentials
+    description: Reference framework management
+  - name: evaluations
+    description: Evaluation and scoring
+  - name: documents
+    description: Document/proof management
+  - name: comments
+    description: Comments and audit trail
+  - name: notifications
+    description: Notifications
+  - name: dashboard
+    description: Dashboard and statistics
+
 paths:
   /healthz:
     get:
@@ -24,6 +43,655 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthUser"
+        "401":
+          description: Invalid credentials
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthUser"
+        "401":
+          description: Not authenticated
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout
+      responses:
+        "200":
+          description: Logged out
+
+  /users:
+    get:
+      operationId: listUsers
+      tags: [users]
+      summary: List users
+      parameters:
+        - name: role
+          in: query
+          schema:
+            type: string
+            enum: [admin, evaluator, verifier, owner]
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+    post:
+      operationId: createUser
+      tags: [users]
+      summary: Create user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUserRequest"
+      responses:
+        "201":
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /users/{id}:
+    get:
+      operationId: getUser
+      tags: [users]
+      summary: Get user by id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: User detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateUser
+      tags: [users]
+      summary: Update user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserRequest"
+      responses:
+        "200":
+          description: User updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /projects:
+    get:
+      operationId: listProjects
+      tags: [projects]
+      summary: List projects
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [draft, submitted, evaluating, correction, verification, audited, certified, refused, expired]
+        - name: labelType
+          in: query
+          schema:
+            type: string
+            enum: [construction, life, ready]
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: assignedTo
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of projects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Project"
+    post:
+      operationId: createProject
+      tags: [projects]
+      summary: Create a new project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProjectRequest"
+      responses:
+        "201":
+          description: Project created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+
+  /projects/{id}:
+    get:
+      operationId: getProject
+      tags: [projects]
+      summary: Get project details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Project detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectDetail"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateProject
+      tags: [projects]
+      summary: Update project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProjectRequest"
+      responses:
+        "200":
+          description: Project updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+
+  /projects/{id}/submit:
+    post:
+      operationId: submitProject
+      tags: [projects]
+      summary: Submit project for evaluation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubmitProjectRequest"
+      responses:
+        "200":
+          description: Project submitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+
+  /projects/{id}/transition:
+    post:
+      operationId: transitionProject
+      tags: [projects]
+      summary: Transition project status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransitionRequest"
+      responses:
+        "200":
+          description: Status updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+
+  /referentials:
+    get:
+      operationId: listReferentials
+      tags: [referentials]
+      summary: List referential versions
+      responses:
+        "200":
+          description: List of referentials
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Referential"
+    post:
+      operationId: createReferential
+      tags: [referentials]
+      summary: Create referential version
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReferentialRequest"
+      responses:
+        "201":
+          description: Referential created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Referential"
+
+  /referentials/{id}:
+    get:
+      operationId: getReferential
+      tags: [referentials]
+      summary: Get referential with axes and criteria
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Referential detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReferentialDetail"
+
+  /referentials/{id}/criteria:
+    post:
+      operationId: createCriterion
+      tags: [referentials]
+      summary: Add criterion to referential
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCriterionRequest"
+      responses:
+        "201":
+          description: Criterion created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Criterion"
+
+  /criteria/{id}:
+    patch:
+      operationId: updateCriterion
+      tags: [referentials]
+      summary: Update criterion
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCriterionRequest"
+      responses:
+        "200":
+          description: Criterion updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Criterion"
+    delete:
+      operationId: deleteCriterion
+      tags: [referentials]
+      summary: Delete criterion
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /projects/{id}/evaluations:
+    get:
+      operationId: getProjectEvaluations
+      tags: [evaluations]
+      summary: Get evaluations for project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Project evaluations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Evaluation"
+    post:
+      operationId: saveEvaluation
+      tags: [evaluations]
+      summary: Save or update evaluation for a criterion
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaveEvaluationRequest"
+      responses:
+        "200":
+          description: Evaluation saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Evaluation"
+
+  /projects/{id}/scoring:
+    get:
+      operationId: getProjectScoring
+      tags: [evaluations]
+      summary: Calculate and return project scoring
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: mode
+          in: query
+          schema:
+            type: string
+            enum: [simulation, official]
+      responses:
+        "200":
+          description: Project scoring
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectScoring"
+
+  /projects/{id}/documents:
+    get:
+      operationId: listProjectDocuments
+      tags: [documents]
+      summary: List documents for a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Document list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Document"
+    post:
+      operationId: uploadDocument
+      tags: [documents]
+      summary: Upload a document
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadDocumentRequest"
+      responses:
+        "201":
+          description: Document uploaded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Document"
+
+  /documents/{id}:
+    delete:
+      operationId: deleteDocument
+      tags: [documents]
+      summary: Delete a document
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /projects/{id}/comments:
+    get:
+      operationId: listProjectComments
+      tags: [comments]
+      summary: List comments/audit trail for a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Comments list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Comment"
+    post:
+      operationId: addComment
+      tags: [comments]
+      summary: Add a comment to a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddCommentRequest"
+      responses:
+        "201":
+          description: Comment added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Comment"
+
+  /notifications:
+    get:
+      operationId: listNotifications
+      tags: [notifications]
+      summary: List notifications for current user
+      parameters:
+        - name: unreadOnly
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Notifications list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Notification"
+
+  /notifications/{id}/read:
+    post:
+      operationId: markNotificationRead
+      tags: [notifications]
+      summary: Mark notification as read
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Marked as read
+
+  /notifications/read-all:
+    post:
+      operationId: markAllNotificationsRead
+      tags: [notifications]
+      summary: Mark all notifications as read
+      responses:
+        "200":
+          description: All marked as read
+
+  /dashboard/stats:
+    get:
+      operationId: getDashboardStats
+      tags: [dashboard]
+      summary: Get dashboard statistics
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  /dashboard/pipeline:
+    get:
+      operationId: getPipelineStats
+      tags: [dashboard]
+      summary: Get pipeline breakdown by status
+      responses:
+        "200":
+          description: Pipeline stats
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PipelineStat"
+
+  /dashboard/grade-distribution:
+    get:
+      operationId: getGradeDistribution
+      tags: [dashboard]
+      summary: Get grade distribution across certified projects
+      responses:
+        "200":
+          description: Grade distribution
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GradeDistribution"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +702,757 @@ components:
       required:
         - status
 
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+      required:
+        - email
+        - password
+
+    AuthUser:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        fullName:
+          type: string
+        role:
+          type: string
+          enum: [admin, evaluator, verifier, owner]
+        organization:
+          type: ["string", "null"]
+        accreditedUntil:
+          type: ["string", "null"]
+          format: date-time
+      required:
+        - id
+        - email
+        - fullName
+        - role
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        fullName:
+          type: string
+        role:
+          type: string
+          enum: [admin, evaluator, verifier, owner]
+        organization:
+          type: ["string", "null"]
+        accreditedUntil:
+          type: ["string", "null"]
+          format: date-time
+        active:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - email
+        - fullName
+        - role
+        - active
+        - createdAt
+
+    CreateUserRequest:
+      type: object
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+        fullName:
+          type: string
+        role:
+          type: string
+          enum: [admin, evaluator, verifier, owner]
+        organization:
+          type: string
+        accreditedUntil:
+          type: string
+          format: date-time
+      required:
+        - email
+        - password
+        - fullName
+        - role
+
+    UpdateUserRequest:
+      type: object
+      properties:
+        fullName:
+          type: string
+        role:
+          type: string
+          enum: [admin, evaluator, verifier, owner]
+        organization:
+          type: string
+        accreditedUntil:
+          type: string
+          format: date-time
+        active:
+          type: boolean
+
+    Project:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        labelType:
+          type: string
+          enum: [construction, life, ready]
+        status:
+          type: string
+          enum: [draft, submitted, evaluating, correction, verification, audited, certified, refused, expired]
+        phase:
+          type: ["string", "null"]
+          enum: [conception, delivery, exploitation, null]
+        ownerId:
+          type: integer
+        ownerName:
+          type: string
+        evaluatorId:
+          type: ["integer", "null"]
+        evaluatorName:
+          type: ["string", "null"]
+        verifierId:
+          type: ["integer", "null"]
+        verifierName:
+          type: ["string", "null"]
+        referentialId:
+          type: ["integer", "null"]
+        referentialVersion:
+          type: ["string", "null"]
+        location:
+          type: ["string", "null"]
+        surface:
+          type: ["number", "null"]
+        submittedAt:
+          type: ["string", "null"]
+          format: date-time
+        certifiedAt:
+          type: ["string", "null"]
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - labelType
+        - status
+        - ownerId
+        - ownerName
+        - createdAt
+        - updatedAt
+
+    ProjectDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        labelType:
+          type: string
+          enum: [construction, life, ready]
+        status:
+          type: string
+          enum: [draft, submitted, evaluating, correction, verification, audited, certified, refused, expired]
+        phase:
+          type: ["string", "null"]
+          enum: [conception, delivery, exploitation, null]
+        ownerId:
+          type: integer
+        ownerName:
+          type: string
+        evaluatorId:
+          type: ["integer", "null"]
+        evaluatorName:
+          type: ["string", "null"]
+        verifierId:
+          type: ["integer", "null"]
+        verifierName:
+          type: ["string", "null"]
+        referentialId:
+          type: ["integer", "null"]
+        referentialVersion:
+          type: ["string", "null"]
+        location:
+          type: ["string", "null"]
+        surface:
+          type: ["number", "null"]
+        submittedAt:
+          type: ["string", "null"]
+          format: date-time
+        certifiedAt:
+          type: ["string", "null"]
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        scoring:
+          $ref: "#/components/schemas/ProjectScoring"
+        documents:
+          type: array
+          items:
+            $ref: "#/components/schemas/Document"
+        recentComments:
+          type: array
+          items:
+            $ref: "#/components/schemas/Comment"
+      required:
+        - id
+        - name
+        - labelType
+        - status
+        - ownerId
+        - ownerName
+        - createdAt
+        - updatedAt
+        - documents
+        - recentComments
+
+    CreateProjectRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        labelType:
+          type: string
+          enum: [construction, life, ready]
+        referentialId:
+          type: integer
+        location:
+          type: string
+        surface:
+          type: number
+      required:
+        - name
+        - labelType
+
+    UpdateProjectRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        location:
+          type: string
+        surface:
+          type: number
+        phase:
+          type: string
+          enum: [conception, delivery, exploitation]
+
+    SubmitProjectRequest:
+      type: object
+      properties:
+        evaluatorId:
+          type: integer
+      required:
+        - evaluatorId
+
+    TransitionRequest:
+      type: object
+      properties:
+        action:
+          type: string
+          enum: [start_evaluation, request_correction, submit_to_verifier, approve_audit, reject_audit, certify, refuse, expire]
+        comment:
+          type: string
+        verifierId:
+          type: integer
+      required:
+        - action
+
+    Referential:
+      type: object
+      properties:
+        id:
+          type: integer
+        version:
+          type: string
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        labelType:
+          type: string
+          enum: [construction, life, ready]
+        active:
+          type: boolean
+        eligibilityRules:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - version
+        - name
+        - labelType
+        - active
+        - createdAt
+
+    ReferentialDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        version:
+          type: string
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        labelType:
+          type: string
+          enum: [construction, life, ready]
+        active:
+          type: boolean
+        eligibilityRules:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        axes:
+          type: array
+          items:
+            $ref: "#/components/schemas/Axis"
+      required:
+        - id
+        - version
+        - name
+        - labelType
+        - active
+        - createdAt
+        - axes
+
+    Axis:
+      type: object
+      properties:
+        number:
+          type: integer
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        criteria:
+          type: array
+          items:
+            $ref: "#/components/schemas/Criterion"
+      required:
+        - number
+        - name
+        - criteria
+
+    Criterion:
+      type: object
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        axisNumber:
+          type: integer
+        weight:
+          type: number
+        maxPoints:
+          type: number
+        requiredProofs:
+          type: ["string", "null"]
+        orderIndex:
+          type: integer
+      required:
+        - id
+        - code
+        - name
+        - axisNumber
+        - weight
+        - maxPoints
+        - orderIndex
+
+    CreateCriterionRequest:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        axisNumber:
+          type: integer
+          enum: [1, 2, 3, 4]
+        weight:
+          type: number
+        maxPoints:
+          type: number
+        requiredProofs:
+          type: string
+        orderIndex:
+          type: integer
+      required:
+        - code
+        - name
+        - axisNumber
+        - weight
+        - maxPoints
+
+    UpdateCriterionRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        weight:
+          type: number
+        maxPoints:
+          type: number
+        requiredProofs:
+          type: string
+        orderIndex:
+          type: integer
+
+    Evaluation:
+      type: object
+      properties:
+        id:
+          type: integer
+        projectId:
+          type: integer
+        criterionId:
+          type: integer
+        criterionCode:
+          type: string
+        criterionName:
+          type: string
+        axisNumber:
+          type: integer
+        score:
+          type: ["number", "null"]
+        maxPoints:
+          type: number
+        justification:
+          type: ["string", "null"]
+        evaluatorId:
+          type: ["integer", "null"]
+        evaluatorName:
+          type: ["string", "null"]
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - projectId
+        - criterionId
+        - criterionCode
+        - criterionName
+        - axisNumber
+        - maxPoints
+        - updatedAt
+
+    SaveEvaluationRequest:
+      type: object
+      properties:
+        criterionId:
+          type: integer
+        score:
+          type: number
+        justification:
+          type: string
+      required:
+        - criterionId
+        - score
+
+    ProjectScoring:
+      type: object
+      properties:
+        projectId:
+          type: integer
+        axes:
+          type: array
+          items:
+            $ref: "#/components/schemas/AxisScore"
+        eligible:
+          type: boolean
+        eligibilityDetails:
+          type: string
+        completionPercent:
+          type: number
+      required:
+        - projectId
+        - axes
+        - eligible
+        - eligibilityDetails
+        - completionPercent
+
+    AxisScore:
+      type: object
+      properties:
+        axisNumber:
+          type: integer
+        axisName:
+          type: string
+        totalPoints:
+          type: number
+        maxPoints:
+          type: number
+        percentage:
+          type: number
+        grade:
+          type: string
+          enum: [A, B, C, D, E, "-"]
+        criteriaCount:
+          type: integer
+        evaluatedCount:
+          type: integer
+      required:
+        - axisNumber
+        - axisName
+        - totalPoints
+        - maxPoints
+        - percentage
+        - grade
+        - criteriaCount
+        - evaluatedCount
+
+    Document:
+      type: object
+      properties:
+        id:
+          type: integer
+        projectId:
+          type: integer
+        criterionId:
+          type: ["integer", "null"]
+        fileName:
+          type: string
+        fileType:
+          type: string
+        fileSize:
+          type: integer
+        category:
+          type: string
+          enum: [proof, report, certificate, other]
+        uploadedById:
+          type: integer
+        uploadedByName:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - projectId
+        - fileName
+        - fileType
+        - fileSize
+        - category
+        - uploadedById
+        - uploadedByName
+        - createdAt
+
+    UploadDocumentRequest:
+      type: object
+      properties:
+        fileName:
+          type: string
+        fileType:
+          type: string
+        fileSize:
+          type: integer
+        category:
+          type: string
+          enum: [proof, report, certificate, other]
+        criterionId:
+          type: integer
+        content:
+          type: string
+      required:
+        - fileName
+        - fileType
+        - fileSize
+        - category
+
+    Comment:
+      type: object
+      properties:
+        id:
+          type: integer
+        projectId:
+          type: integer
+        authorId:
+          type: integer
+        authorName:
+          type: string
+        authorRole:
+          type: string
+        content:
+          type: string
+        commentType:
+          type: string
+          enum: [comment, correction_request, status_change, audit_note]
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - projectId
+        - authorId
+        - authorName
+        - authorRole
+        - content
+        - commentType
+        - createdAt
+
+    AddCommentRequest:
+      type: object
+      properties:
+        content:
+          type: string
+        commentType:
+          type: string
+          enum: [comment, correction_request, audit_note]
+      required:
+        - content
+        - commentType
+
+    Notification:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        title:
+          type: string
+        message:
+          type: string
+        type:
+          type: string
+          enum: [status_change, comment, correction, deadline, assignment]
+        projectId:
+          type: ["integer", "null"]
+        projectName:
+          type: ["string", "null"]
+        read:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - userId
+        - title
+        - message
+        - type
+        - read
+        - createdAt
+
+    DashboardStats:
+      type: object
+      properties:
+        totalProjects:
+          type: integer
+        certifiedProjects:
+          type: integer
+        pendingProjects:
+          type: integer
+        activeEvaluators:
+          type: integer
+        averageCycleDays:
+          type: number
+        projectsByLabel:
+          type: object
+          properties:
+            construction:
+              type: integer
+            life:
+              type: integer
+            ready:
+              type: integer
+          required:
+            - construction
+            - life
+            - ready
+      required:
+        - totalProjects
+        - certifiedProjects
+        - pendingProjects
+        - activeEvaluators
+        - averageCycleDays
+        - projectsByLabel
+
+    PipelineStat:
+      type: object
+      properties:
+        status:
+          type: string
+        count:
+          type: integer
+        label:
+          type: string
+      required:
+        - status
+        - count
+        - label
+
+    GradeDistribution:
+      type: object
+      properties:
+        axisNumber:
+          type: integer
+        axisName:
+          type: string
+        gradeA:
+          type: integer
+        gradeB:
+          type: integer
+        gradeC:
+          type: integer
+        gradeD:
+          type: integer
+        gradeE:
+          type: integer
+      required:
+        - axisNumber
+        - axisName
+        - gradeA
+        - gradeB
+        - gradeC
+        - gradeD
+        - gradeE

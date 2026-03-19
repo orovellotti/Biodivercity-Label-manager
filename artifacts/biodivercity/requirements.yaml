@@ -1,0 +1,17 @@
+packages:
+  "recharts": "Data visualization for dashboard charts"
+  "framer-motion": "Smooth page transitions and micro-interactions"
+  "clsx": "Utility for constructing className strings"
+  "tailwind-merge": "Utility for merging tailwind classes safely"
+  "date-fns": "Formatting dates and times"
+  "lucide-react": "Beautiful consistent icon set"
+
+images:
+  - path: "artifacts/biodivercity/public/images/auth-bg.png"
+    description: "Abstract modern architectural building with integrated lush vertical gardens and green plants, soft cinematic sunlight, professional premium real estate vibe, subtle green tones"
+    aspect_ratio: "16:9"
+
+notes:
+  - We use the pre-generated API hooks from @workspace/api-client-react.
+  - The API requires standard JSON payloads. File uploads are done via base64 content strings as defined in the OpenAPI spec.
+  - Status transitions govern the project lifecycle.
