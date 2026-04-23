@@ -1,8 +1,29 @@
-import { Router, type IRouter } from "express";
+import { Router, type IRouter, type Request } from "express";
 import { eq } from "drizzle-orm";
-import { db, usersTable } from "@workspace/db";
+import { db, usersTable, projectsTable } from "@workspace/db";
 import { LoginBody, LoginResponse, GetMeResponse } from "@workspace/api-zod";
 import crypto from "crypto";
+
+export async function getSessionUser(req: Request) {
+  const userId = getSessionUserId(req.cookies?.session);
+  if (!userId) return null;
+  const [u] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
+  return u ?? null;
+}
+
+export async function canAccessProject(userId: number, projectId: number): Promise<boolean> {
+  const [u] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
+  if (!u) return false;
+  if (u.role === "admin") return true;
+  const [p] = await db.select().from(projectsTable).where(eq(projectsTable.id, projectId));
+  if (!p) return false;
+  return (
+    p.ownerId === userId ||
+    p.evaluatorId === userId ||
+    p.verifierId === userId ||
+    p.amoId === userId
+  );
+}
 
 const router: IRouter = Router();
 

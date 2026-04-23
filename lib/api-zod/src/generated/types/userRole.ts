@@ -13,4 +13,6 @@ export const UserRole = {
   evaluator: "evaluator",
   verifier: "verifier",
   owner: "owner",
+  amo: "amo",
+  stakeholder: "stakeholder",
 } as const;

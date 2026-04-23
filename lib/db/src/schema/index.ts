@@ -6,3 +6,7 @@ export * from "./evaluations";
 export * from "./documents";
 export * from "./comments";
 export * from "./notifications";
+export * from "./chat-messages";
+export * from "./generated-documents";
+export * from "./email-templates";
+export * from "./payments";

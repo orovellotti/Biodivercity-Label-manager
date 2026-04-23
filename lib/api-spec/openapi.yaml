@@ -99,7 +99,7 @@ paths:
           in: query
           schema:
             type: string
-            enum: [admin, evaluator, verifier, owner]
+            enum: [admin, evaluator, verifier, owner, amo, stakeholder]
         - name: search
           in: query
           schema:
@@ -724,7 +724,7 @@ components:
           type: string
         role:
           type: string
-          enum: [admin, evaluator, verifier, owner]
+          enum: [admin, evaluator, verifier, owner, amo, stakeholder]
         organization:
           type: ["string", "null"]
         accreditedUntil:
@@ -747,7 +747,7 @@ components:
           type: string
         role:
           type: string
-          enum: [admin, evaluator, verifier, owner]
+          enum: [admin, evaluator, verifier, owner, amo, stakeholder]
         organization:
           type: ["string", "null"]
         accreditedUntil:
@@ -777,7 +777,7 @@ components:
           type: string
         role:
           type: string
-          enum: [admin, evaluator, verifier, owner]
+          enum: [admin, evaluator, verifier, owner, amo, stakeholder]
         organization:
           type: string
         accreditedUntil:
@@ -796,7 +796,7 @@ components:
           type: string
         role:
           type: string
-          enum: [admin, evaluator, verifier, owner]
+          enum: [admin, evaluator, verifier, owner, amo, stakeholder]
         organization:
           type: string
         accreditedUntil:
@@ -1267,7 +1267,7 @@ components:
           type: integer
         category:
           type: string
-          enum: [proof, report, certificate, other]
+          enum: [proof, report, certificate, other, plan, photo, contract, invoice]
         uploadedById:
           type: integer
         uploadedByName:
@@ -1297,7 +1297,7 @@ components:
           type: integer
         category:
           type: string
-          enum: [proof, report, certificate, other]
+          enum: [proof, report, certificate, other, plan, photo, contract, invoice]
         criterionId:
           type: integer
         content:
@@ -1364,7 +1364,7 @@ components:
           type: string
         type:
           type: string
-          enum: [status_change, comment, correction, deadline, assignment]
+          enum: [status_change, comment, correction, deadline, assignment, billing, chat]
         projectId:
           type: ["integer", "null"]
         projectName:

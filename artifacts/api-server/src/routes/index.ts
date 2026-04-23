@@ -9,6 +9,11 @@ import documentsRouter from "./documents";
 import commentsRouter from "./comments";
 import notificationsRouter from "./notifications";
 import dashboardRouter from "./dashboard";
+import storageRouter from "./storage";
+import chatRouter from "./chat";
+import billingRouter from "./billing";
+import emailTemplatesRouter from "./email-templates";
+import exportsRouter from "./exports";
 
 const router: IRouter = Router();
 
@@ -22,5 +27,10 @@ router.use(documentsRouter);
 router.use(commentsRouter);
 router.use(notificationsRouter);
 router.use(dashboardRouter);
+router.use(storageRouter);
+router.use(chatRouter);
+router.use(billingRouter);
+router.use(emailTemplatesRouter);
+router.use(exportsRouter);
 
 export default router;

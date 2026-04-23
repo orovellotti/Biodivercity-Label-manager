@@ -1,4 +1,4 @@
-import { db, usersTable, referentialsTable, criteriaTable, projectsTable, evaluationsTable, commentsTable, notificationsTable } from "@workspace/db";
+import { db, usersTable, referentialsTable, criteriaTable, projectsTable, evaluationsTable, commentsTable, notificationsTable, emailTemplatesTable, chatMessagesTable } from "@workspace/db";
 import { hashPassword } from "../routes/auth";
 import { eq } from "drizzle-orm";
 
@@ -62,6 +62,30 @@ export async function seedDatabase() {
     fullName: "Laurent Dubois",
     role: "owner",
     organization: "Bouygues Immobilier",
+  }).returning();
+
+  const [amo1] = await db.insert(usersTable).values({
+    email: "amo@biodivercity.fr",
+    passwordHash: hashPassword("amo123"),
+    fullName: "Camille Rousseau",
+    role: "amo",
+    organization: "Elan AMO Biodiversité",
+  }).returning();
+
+  const [amo2] = await db.insert(usersTable).values({
+    email: "amo2@biodivercity.fr",
+    passwordHash: hashPassword("amo123"),
+    fullName: "Antoine Lefèvre",
+    role: "amo",
+    organization: "Greenaffair",
+  }).returning();
+
+  const [stakeholder1] = await db.insert(usersTable).values({
+    email: "paysagiste@biodivercity.fr",
+    passwordHash: hashPassword("guest123"),
+    fullName: "Élise Bonnet",
+    role: "stakeholder",
+    organization: "Atelier Paysages & Co",
   }).returning();
 
   const [ref] = await db.insert(referentialsTable).values({
@@ -177,10 +201,14 @@ export async function seedDatabase() {
     status: "evaluating",
     phase: "conception",
     ownerId: owner2.id,
+    amoId: amo1.id,
     evaluatorId: evaluator.id,
     referentialId: ref.id,
     location: "Saint-Laurent-du-Var, PACA",
     surface: 17760,
+    contractStatus: "signed",
+    paymentStatus: "paid",
+    officialRegistrationAt: new Date("2025-01-15"),
     submittedAt: new Date("2025-01-20"),
   }).returning();
 
@@ -236,10 +264,14 @@ export async function seedDatabase() {
     labelType: "construction",
     status: "submitted",
     ownerId: owner2.id,
+    amoId: amo1.id,
     evaluatorId: evaluator.id,
     referentialId: ref.id,
     location: "Nanterre, Île-de-France",
     surface: 12000,
+    contractStatus: "sent",
+    paymentStatus: "pending",
+    officialRegistrationAt: new Date("2025-02-25"),
     submittedAt: new Date("2025-02-28"),
   }).returning();
 
@@ -261,10 +293,14 @@ export async function seedDatabase() {
     status: "evaluating",
     phase: "conception",
     ownerId: owner1.id,
+    amoId: amo2.id,
     evaluatorId: evaluator2.id,
     referentialId: ref.id,
     location: "Roissy-en-France, Île-de-France",
     surface: 42500,
+    contractStatus: "signed",
+    paymentStatus: "paid",
+    officialRegistrationAt: new Date("2024-12-20"),
     submittedAt: new Date("2025-01-05"),
   }).returning();
 
@@ -446,6 +482,76 @@ export async function seedDatabase() {
     { userId: admin.id, title: "Nouveau dossier soumis", message: "Le projet 'Orée du Lac – Bordeaux' a été créé en mode brouillon.", type: "status_change", projectId: projOree.id, projectName: projOree.name },
     { userId: verifier.id, title: "Audit requis", message: "Le projet 'Seine Musicale – Boulogne-Billancourt' nécessite un audit de conformité.", type: "assignment", projectId: projSeineMusicale.id, projectName: projSeineMusicale.name },
     { userId: owner3.id, title: "Label Life obtenu", message: "Le campus Challenger a obtenu le label BiodiverCity Life avec 139 espèces floristiques et 50 espèces d'oiseaux.", type: "status_change", projectId: projChallenger.id, projectName: projChallenger.name },
+  ]);
+
+  await db.insert(emailTemplatesTable).values([
+    {
+      code: "official_registration",
+      name: "Enregistrement officiel — contrat & facture",
+      subject: "Contrat de labellisation BiodiverCity — {{projectName}}",
+      body: `Bonjour {{ownerName}},
+
+Nous vous remercions pour votre demande de labellisation BiodiverCity du projet "{{projectName}}".
+
+Vous trouverez dans votre espace projet :
+• le contrat de labellisation (référence {{contractRef}})
+• la facture correspondante (référence {{invoiceRef}}, {{amountTtc}} TTC)
+• les conditions générales d'utilisation du Label
+
+Merci de procéder au règlement sous 30 jours afin que nous puissions démarrer la phase d'évaluation.
+
+L'équipe CIBI`,
+      description: "Envoyé au MOA lors de l'enregistrement officiel du projet.",
+    },
+    {
+      code: "payment_received",
+      name: "Paiement encaissé",
+      subject: "Paiement reçu — {{projectName}}",
+      body: `Bonjour {{ownerName}},
+
+Nous vous confirmons la bonne réception du paiement pour le projet "{{projectName}}".
+
+L'évaluation de votre dossier va maintenant pouvoir démarrer. Vous serez notifié à chaque étape clé du processus.
+
+L'équipe CIBI`,
+      description: "Envoyé au MOA dès qu'un paiement est marqué comme encaissé.",
+    },
+    {
+      code: "certificate_issued",
+      name: "Certificat délivré",
+      subject: "Certificat BiodiverCity délivré — {{projectName}}",
+      body: `Félicitations {{ownerName}} !
+
+Le projet "{{projectName}}" a obtenu le label {{labelType}}.
+
+Votre certificat (code unique : {{certificateCode}}) est disponible en téléchargement depuis votre espace projet. Il est également vérifiable publiquement à l'adresse suivante : {{verifyUrl}}
+
+L'équipe CIBI`,
+      description: "Envoyé au MOA à l'émission du certificat de labellisation.",
+    },
+    {
+      code: "status_changed",
+      name: "Changement de statut du dossier",
+      subject: "Mise à jour du dossier — {{projectName}}",
+      body: `Bonjour {{recipientName}},
+
+Le statut du projet "{{projectName}}" est passé à : {{newStatus}}.
+
+Connectez-vous à votre espace projet pour consulter les détails.
+
+L'équipe CIBI`,
+      description: "Notification générique de changement de statut.",
+    },
+  ]);
+
+  await db.insert(chatMessagesTable).values([
+    { projectId: projBiotope.id, authorId: owner1.id, content: "Bonjour à toute l'équipe, je viens d'ouvrir le dossier sur la plateforme. N'hésitez pas si vous avez besoin de précisions." },
+    { projectId: projBiotope.id, authorId: evaluator.id, content: "Bonjour, dossier bien reçu. Je commence l'analyse des 7 toitures-terrasses cette semaine." },
+    { projectId: projCap3000.id, authorId: amo1.id, content: "Bonjour, en tant qu'AMO je transmets les pièces complémentaires sur les toitures végétalisées d'ici vendredi." },
+    { projectId: projCap3000.id, authorId: evaluator.id, content: "Parfait, merci. J'attends ces éléments pour finaliser l'évaluation de l'axe 2." },
+    { projectId: projNeoC.id, authorId: amo1.id, content: "Bonjour, l'enregistrement officiel de Neo-C est en place. Le contrat a été envoyé." },
+    { projectId: projNeoC.id, authorId: owner1.id, content: "Bien reçu, le règlement sera émis sous 30 jours." },
+    { projectId: projNeoC.id, authorId: evaluator.id, content: "Je démarre l'instruction technique dès réception du paiement." },
   ]);
 
   console.log("Database seeded with real BiodiverCity labeled projects");

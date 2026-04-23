@@ -1,11 +1,13 @@
 import * as React from "react";
 import { useRoute } from "wouter";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Layout } from "@/components/layout";
 import { PageHeader, Badge, Button, Card, CardContent, CardHeader, CardTitle, Dialog, Input, Label, Textarea } from "@/components/ui";
-import { useGetProject, useGetProjectScoring, useGetProjectEvaluations, useListProjectDocuments, useListProjectComments, useListUsers } from "@workspace/api-client-react";
+import { useGetProject, useGetProjectScoring, useGetProjectEvaluations, useListProjectDocuments, useListProjectComments, useListUsers, useGetMe } from "@workspace/api-client-react";
 import { useTransitionProjectMutation, useSaveEvaluationMutation, useUploadDocumentMutation, useAddCommentMutation } from "@/hooks/use-api";
 import { formatStatus, getStatusColor, formatLabelType, formatDate, formatGradeColor, cn } from "@/lib/utils";
-import { FileText, MessageSquare, ShieldAlert, BarChart3, AlertCircle, CheckCircle, Clock, CheckCircle2, FileUp, Building2, MapPin } from "lucide-react";
+import { apiExtra, uploadFileToStorage } from "@/lib/api-extra";
+import { FileText, MessageSquare, ShieldAlert, BarChart3, AlertCircle, CheckCircle, Clock, CheckCircle2, FileUp, Building2, MapPin, MessagesSquare, Receipt, Download, Send, ExternalLink } from "lucide-react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 
@@ -13,7 +15,7 @@ export default function ProjectDetail() {
   const [, params] = useRoute("/projects/:id");
   const id = parseInt(params?.id || "0");
   const { data: project, isLoading } = useGetProject(id);
-  const [tab, setTab] = React.useState<"overview"|"evaluation"|"documents"|"audit">("overview");
+  const [tab, setTab] = React.useState<"overview"|"evaluation"|"documents"|"chat"|"billing"|"audit">("overview");
 
   if (isLoading || !project) return <Layout><div className="animate-pulse h-64 bg-muted rounded-2xl" /></Layout>;
 
@@ -42,6 +44,8 @@ export default function ProjectDetail() {
           { id: "overview", label: "Aperçu", icon: <BarChart3 className="w-4 h-4 mr-2" /> },
           { id: "evaluation", label: "Évaluation", icon: <CheckCircle className="w-4 h-4 mr-2" /> },
           { id: "documents", label: "Documents", icon: <FileText className="w-4 h-4 mr-2" /> },
+          { id: "chat", label: "Discussion", icon: <MessagesSquare className="w-4 h-4 mr-2" /> },
+          { id: "billing", label: "Contrat & Facturation", icon: <Receipt className="w-4 h-4 mr-2" /> },
           { id: "audit", label: "Historique & Audit", icon: <MessageSquare className="w-4 h-4 mr-2" /> },
         ].map(t => (
           <button
@@ -60,6 +64,8 @@ export default function ProjectDetail() {
       {tab === "overview" && <OverviewTab project={project} />}
       {tab === "evaluation" && <EvaluationTab projectId={id} projectStatus={project.status} />}
       {tab === "documents" && <DocumentsTab projectId={id} />}
+      {tab === "chat" && <ChatTab projectId={id} />}
+      {tab === "billing" && <BillingTab project={project} />}
       {tab === "audit" && <AuditTab projectId={id} />}
     </Layout>
   );
@@ -319,44 +325,66 @@ function EvaluationTab({ projectId, projectStatus }: { projectId: number, projec
 }
 
 function DocumentsTab({ projectId }: { projectId: number }) {
+  const qc = useQueryClient();
   const { data: docs } = useListProjectDocuments(projectId);
-  const upload = useUploadDocumentMutation(projectId);
+  const [uploading, setUploading] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [category, setCategory] = React.useState("proof");
 
-  const handleUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    
-    // In a real app we'd convert to base64, here we simulate it
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      upload.mutate({
-        id: projectId,
-        data: {
-          fileName: file.name,
-          fileType: file.type,
-          fileSize: file.size,
-          category: "proof",
-          content: event.target?.result as string
-        }
+    setUploading(true);
+    setError(null);
+    try {
+      const { uploadURL } = await uploadFileToStorage(file);
+      await apiExtra.confirmUpload(projectId, {
+        uploadURL,
+        fileName: file.name,
+        fileType: file.type || "application/octet-stream",
+        fileSize: file.size,
+        category,
       });
-    };
-    reader.readAsDataURL(file);
+      qc.invalidateQueries({ queryKey: ["/projects", projectId, "documents"] });
+      // Also invalidate via the generated client's key shape
+      qc.invalidateQueries();
+    } catch (err: any) {
+      setError(err.message || "Échec de l'envoi");
+    } finally {
+      setUploading(false);
+      (e.target as HTMLInputElement).value = "";
+    }
   };
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center bg-muted/50 p-4 rounded-xl border border-dashed">
+      <div className="flex flex-wrap justify-between items-center gap-3 bg-muted/50 p-4 rounded-xl border border-dashed">
         <div>
           <h3 className="font-semibold">Documents & Preuves</h3>
-          <p className="text-sm text-muted-foreground">Ajoutez les pièces justificatives au dossier.</p>
+          <p className="text-sm text-muted-foreground">Téléversement direct vers le stockage sécurisé.</p>
         </div>
-        <div className="relative">
-          <Input type="file" className="absolute inset-0 opacity-0 cursor-pointer" onChange={handleUpload} disabled={upload.isPending} />
-          <Button type="button" variant="outline" className="pointer-events-none">
-            {upload.isPending ? "Envoi..." : <><FileUp className="h-4 w-4 mr-2" /> Uploader</>}
-          </Button>
+        <div className="flex items-center gap-2">
+          <select
+            className="h-10 rounded-xl border border-input bg-background px-3 text-sm"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            data-testid="select-category"
+          >
+            <option value="proof">Preuve / Justificatif</option>
+            <option value="plan">Plan / Schéma</option>
+            <option value="report">Rapport</option>
+            <option value="photo">Photo</option>
+            <option value="other">Autre</option>
+          </select>
+          <div className="relative">
+            <Input type="file" className="absolute inset-0 opacity-0 cursor-pointer" onChange={handleUpload} disabled={uploading} data-testid="input-file" />
+            <Button type="button" variant="outline" className="pointer-events-none">
+              {uploading ? "Envoi…" : <><FileUp className="h-4 w-4 mr-2" /> Téléverser</>}
+            </Button>
+          </div>
         </div>
       </div>
+      {error && <div className="text-sm text-destructive flex items-center gap-2"><AlertCircle className="h-4 w-4" /> {error}</div>}
 
       <div className="bg-card border rounded-2xl overflow-hidden">
         <table className="w-full text-sm text-left">
@@ -366,6 +394,7 @@ function DocumentsTab({ projectId }: { projectId: number }) {
               <th className="px-6 py-4">Catégorie</th>
               <th className="px-6 py-4">Taille</th>
               <th className="px-6 py-4">Ajouté le</th>
+              <th className="px-6 py-4"></th>
             </tr>
           </thead>
           <tbody className="divide-y">
@@ -377,15 +406,240 @@ function DocumentsTab({ projectId }: { projectId: number }) {
                 <td className="px-6 py-4 capitalize">{d.category}</td>
                 <td className="px-6 py-4">{Math.round(d.fileSize / 1024)} KB</td>
                 <td className="px-6 py-4 text-muted-foreground">{formatDate(d.createdAt)}</td>
+                <td className="px-6 py-4 text-right">
+                  <a href={apiExtra.documentDownloadUrl(d.id)} target="_blank" rel="noreferrer" className="text-primary text-xs flex items-center gap-1 justify-end">
+                    <Download className="h-3 w-3" /> Télécharger
+                  </a>
+                </td>
               </tr>
             ))}
             {docs?.length === 0 && (
-              <tr><td colSpan={4} className="px-6 py-8 text-center text-muted-foreground">Aucun document</td></tr>
+              <tr><td colSpan={5} className="px-6 py-8 text-center text-muted-foreground">Aucun document</td></tr>
             )}
           </tbody>
         </table>
       </div>
     </div>
+  );
+}
+
+function ChatTab({ projectId }: { projectId: number }) {
+  const qc = useQueryClient();
+  const { data: me } = useGetMe();
+  const { data: messages } = useQuery<any[]>({
+    queryKey: ["chat", projectId],
+    queryFn: () => apiExtra.listChat(projectId),
+    refetchInterval: 5000,
+  });
+  const [content, setContent] = React.useState("");
+  const send = useMutation({
+    mutationFn: (text: string) => apiExtra.postChat(projectId, text),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["chat", projectId] }); setContent(""); },
+  });
+  const endRef = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages?.length]);
+
+  return (
+    <div className="max-w-3xl mx-auto">
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2"><MessagesSquare className="h-5 w-5 text-primary" /> Discussion du projet</CardTitle>
+          <p className="text-sm text-muted-foreground">Échangez avec l'équipe : MOA, AMO, évaluateur, vérificateur.</p>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-3 max-h-[480px] overflow-y-auto pr-2 mb-4" data-testid="chat-thread">
+            {messages?.length === 0 && (
+              <div className="text-center text-sm text-muted-foreground py-12">Aucun message pour le moment.</div>
+            )}
+            {messages?.map((m) => {
+              const mine = me?.id === m.authorId;
+              return (
+                <div key={m.id} className={cn("flex gap-2", mine ? "justify-end" : "justify-start")} data-testid={`msg-${m.id}`}>
+                  {!mine && (
+                    <div className="h-8 w-8 rounded-full bg-primary/15 text-primary flex items-center justify-center font-bold text-xs shrink-0">
+                      {m.authorName.charAt(0)}
+                    </div>
+                  )}
+                  <div className={cn("max-w-[75%] p-3 rounded-2xl text-sm",
+                    mine ? "bg-primary text-primary-foreground rounded-br-sm" : "bg-muted rounded-bl-sm"
+                  )}>
+                    {!mine && <div className="text-[11px] font-bold mb-1 opacity-80">{m.authorName} <span className="opacity-60 font-normal">· {m.authorRole}</span></div>}
+                    <p className="whitespace-pre-wrap">{m.content}</p>
+                    <div className={cn("text-[10px] mt-1.5", mine ? "text-primary-foreground/70" : "text-muted-foreground")}>
+                      {new Date(m.createdAt).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+            <div ref={endRef} />
+          </div>
+          <form onSubmit={(e) => { e.preventDefault(); if (content.trim()) send.mutate(content.trim()); }}
+            className="flex gap-2 border-t pt-4">
+            <Input value={content} onChange={(e) => setContent(e.target.value)} placeholder="Écrire un message…" data-testid="chat-input" />
+            <Button type="submit" disabled={!content.trim() || send.isPending} data-testid="chat-send">
+              <Send className="h-4 w-4 mr-1" /> Envoyer
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function BillingTab({ project }: { project: any }) {
+  const qc = useQueryClient();
+  const { data: me } = useGetMe();
+  const { data: billing, isLoading } = useQuery<any>({
+    queryKey: ["billing", project.id],
+    queryFn: () => apiExtra.getBilling(project.id),
+  });
+
+  const registerMut = useMutation({
+    mutationFn: () => apiExtra.registerOfficially(project.id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["billing", project.id] });
+      qc.invalidateQueries();
+    },
+  });
+
+  const markPaidMut = useMutation({
+    mutationFn: (paymentId: number) => apiExtra.markPaid(project.id, paymentId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["billing", project.id] });
+      qc.invalidateQueries();
+    },
+  });
+
+  const docs: any[] = billing?.generatedDocuments || [];
+  const pays: any[] = billing?.payments || [];
+  const isAdmin = me?.role === "admin";
+  const registered = !!project.officialRegistrationAt;
+
+  return (
+    <div className="space-y-6 max-w-4xl">
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2"><Receipt className="h-5 w-5 text-primary" /> Enregistrement officiel</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid sm:grid-cols-3 gap-3">
+            <StatusPill label="Contrat" value={registered ? (project.contractStatus || "sent") : "Non émis"} />
+            <StatusPill label="Paiement" value={registered ? (project.paymentStatus || "pending") : "—"} />
+            <StatusPill label="Enregistré le" value={project.officialRegistrationAt ? formatDate(project.officialRegistrationAt) : "—"} />
+          </div>
+
+          {!registered && isAdmin && (
+            <div className="border border-dashed rounded-xl p-4 bg-amber-50/50">
+              <p className="text-sm mb-3">
+                L'enregistrement officiel génère le contrat de labellisation, la facture et les CGV. Il déclenche l'envoi automatique au maître d'ouvrage.
+              </p>
+              <Button onClick={() => registerMut.mutate()} disabled={registerMut.isPending} data-testid="btn-register-officially">
+                {registerMut.isPending ? "Émission…" : "Émettre le contrat & la facture"}
+              </Button>
+            </div>
+          )}
+          {!registered && !isAdmin && (
+            <div className="text-sm text-muted-foreground italic">En attente de l'émission du contrat par l'administrateur.</div>
+          )}
+        </CardContent>
+      </Card>
+
+      {registered && (
+        <>
+          <Card>
+            <CardHeader><CardTitle>Documents générés</CardTitle></CardHeader>
+            <CardContent>
+              <div className="grid md:grid-cols-2 gap-3">
+                <DocLink projectId={project.id} kind="contract" docs={docs} label="Contrat de labellisation" url={apiExtra.contractUrl(project.id)} />
+                <DocLink projectId={project.id} kind="invoice" docs={docs} label="Facture" url={apiExtra.invoiceUrl(project.id)} />
+                <DocLink projectId={project.id} kind="cgv" docs={docs} label="Conditions générales (CGV)" url={apiExtra.cgvUrl(project.id)} />
+                {project.status === "certified" && (
+                  <DocLink projectId={project.id} kind="certificate" docs={docs} label="Certificat de labellisation" url={apiExtra.certificateUrl(project.id)} highlight />
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader><CardTitle>Paiements</CardTitle></CardHeader>
+            <CardContent className="p-0">
+              <table className="w-full text-sm">
+                <thead className="bg-muted text-xs uppercase text-muted-foreground">
+                  <tr>
+                    <th className="text-left px-4 py-3">Référence</th>
+                    <th className="text-left px-4 py-3">Montant</th>
+                    <th className="text-left px-4 py-3">Statut</th>
+                    <th className="text-left px-4 py-3">Payé le</th>
+                    <th className="text-right px-4 py-3"></th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {pays.map((p) => (
+                    <tr key={p.id}>
+                      <td className="px-4 py-3 font-mono text-xs">{p.invoiceReference}</td>
+                      <td className="px-4 py-3">{(p.amount).toLocaleString("fr-FR")} € TTC</td>
+                      <td className="px-4 py-3">
+                        {p.status === "paid"
+                          ? <Badge variant="secondary" className="bg-emerald-50 text-emerald-700"><CheckCircle2 className="h-3 w-3 mr-1" /> Payé</Badge>
+                          : <Badge variant="secondary" className="bg-amber-50 text-amber-700"><Clock className="h-3 w-3 mr-1" /> En attente</Badge>}
+                      </td>
+                      <td className="px-4 py-3 text-muted-foreground">{p.paidAt ? formatDate(p.paidAt) : "—"}</td>
+                      <td className="px-4 py-3 text-right">
+                        {p.status !== "paid" && isAdmin && (
+                          <Button size="sm" variant="outline" onClick={() => markPaidMut.mutate(p.id)} disabled={markPaidMut.isPending} data-testid={`btn-mark-paid-${p.id}`}>
+                            Marquer payé
+                          </Button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                  {pays.length === 0 && !isLoading && (
+                    <tr><td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">Aucun paiement</td></tr>
+                  )}
+                </tbody>
+              </table>
+            </CardContent>
+          </Card>
+        </>
+      )}
+    </div>
+  );
+}
+
+function StatusPill({ label, value }: { label: string; value: string }) {
+  const niceMap: Record<string, string> = {
+    pending: "En attente", paid: "Payé", sent: "Envoyé", signed: "Signé",
+    not_required: "Non requis", "Non émis": "Non émis", "—": "—",
+  };
+  const tone = value === "paid" || value === "signed" ? "bg-emerald-50 text-emerald-700"
+    : value === "pending" || value === "sent" ? "bg-amber-50 text-amber-700"
+    : "bg-muted text-foreground";
+  return (
+    <div className="border rounded-xl p-3">
+      <div className="text-[11px] uppercase tracking-wider text-muted-foreground">{label}</div>
+      <div className={cn("inline-block mt-1 px-2 py-0.5 rounded-full text-sm font-medium", tone)}>{niceMap[value] || value}</div>
+    </div>
+  );
+}
+
+function DocLink({ docs, kind, label, url, highlight }: { projectId: number; docs: any[]; kind: string; label: string; url: string; highlight?: boolean }) {
+  const doc = docs.find((d) => d.kind === kind);
+  return (
+    <a href={url} target="_blank" rel="noreferrer" data-testid={`doc-${kind}`}
+      className={cn(
+        "flex items-center justify-between gap-3 p-4 rounded-xl border transition-colors hover:bg-muted/40",
+        highlight ? "border-emerald-300 bg-emerald-50/40" : "",
+      )}>
+      <div className="flex items-center gap-3">
+        <FileText className={cn("h-5 w-5", highlight ? "text-emerald-700" : "text-primary")} />
+        <div>
+          <div className="font-medium text-sm">{label}</div>
+          {doc && <div className="text-xs text-muted-foreground font-mono">{doc.reference}</div>}
+        </div>
+      </div>
+      <ExternalLink className="h-4 w-4 text-muted-foreground" />
+    </a>
   );
 }
 

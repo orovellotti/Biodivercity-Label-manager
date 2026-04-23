@@ -13,6 +13,7 @@ export const documentsTable = pgTable("documents", {
   fileType: text("file_type").notNull(),
   fileSize: integer("file_size").notNull(),
   category: text("category").notNull().default("other"),
+  storagePath: text("storage_path"),
   content: text("content"),
   uploadedById: integer("uploaded_by_id").notNull().references(() => usersTable.id),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

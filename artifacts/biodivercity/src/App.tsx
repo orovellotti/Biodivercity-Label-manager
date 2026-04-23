@@ -10,14 +10,15 @@ import ProjectList from "./pages/projects/list";
 import ProjectDetail from "./pages/projects/detail";
 import ReferentialsAdmin from "./pages/admin/referentials";
 import UsersAdmin from "./pages/admin/users";
+import EmailTemplatesAdmin from "./pages/admin/email-templates";
+import ExportsPage from "./pages/admin/exports";
 
-// Initialize tanstack query
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       retry: 1,
       refetchOnWindowFocus: false,
-      staleTime: 5 * 60 * 1000, // 5 minutes
+      staleTime: 5 * 60 * 1000,
     },
   },
 });
@@ -29,9 +30,11 @@ function Router() {
       <Route path="/" component={Dashboard} />
       <Route path="/projects" component={ProjectList} />
       <Route path="/projects/:id" component={ProjectDetail} />
-      <Route path="/evaluations" component={ProjectList} /> {/* Evaluators see the same list filtered in backend */}
+      <Route path="/evaluations" component={ProjectList} />
       <Route path="/referentials" component={ReferentialsAdmin} />
       <Route path="/users" component={UsersAdmin} />
+      <Route path="/email-templates" component={EmailTemplatesAdmin} />
+      <Route path="/exports" component={ExportsPage} />
       <Route component={NotFound} />
     </Switch>
   );

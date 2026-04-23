@@ -21,6 +21,8 @@ export const AuthUserRole = {
   evaluator: "evaluator",
   verifier: "verifier",
   owner: "owner",
+  amo: "amo",
+  stakeholder: "stakeholder",
 } as const;
 
 export interface AuthUser {
@@ -41,6 +43,8 @@ export const UserRole = {
   evaluator: "evaluator",
   verifier: "verifier",
   owner: "owner",
+  amo: "amo",
+  stakeholder: "stakeholder",
 } as const;
 
 export interface User {
@@ -64,6 +68,8 @@ export const CreateUserRequestRole = {
   evaluator: "evaluator",
   verifier: "verifier",
   owner: "owner",
+  amo: "amo",
+  stakeholder: "stakeholder",
 } as const;
 
 export interface CreateUserRequest {
@@ -83,6 +89,8 @@ export const UpdateUserRequestRole = {
   evaluator: "evaluator",
   verifier: "verifier",
   owner: "owner",
+  amo: "amo",
+  stakeholder: "stakeholder",
 } as const;
 
 export interface UpdateUserRequest {
@@ -240,6 +248,10 @@ export const DocumentCategory = {
   report: "report",
   certificate: "certificate",
   other: "other",
+  plan: "plan",
+  photo: "photo",
+  contract: "contract",
+  invoice: "invoice",
 } as const;
 
 export interface Document {
@@ -504,6 +516,10 @@ export const UploadDocumentRequestCategory = {
   report: "report",
   certificate: "certificate",
   other: "other",
+  plan: "plan",
+  photo: "photo",
+  contract: "contract",
+  invoice: "invoice",
 } as const;
 
 export interface UploadDocumentRequest {
@@ -538,6 +554,8 @@ export const NotificationType = {
   correction: "correction",
   deadline: "deadline",
   assignment: "assignment",
+  billing: "billing",
+  chat: "chat",
 } as const;
 
 export interface Notification {
@@ -597,6 +615,8 @@ export const ListUsersRole = {
   evaluator: "evaluator",
   verifier: "verifier",
   owner: "owner",
+  amo: "amo",
+  stakeholder: "stakeholder",
 } as const;
 
 export type ListProjectsParams = {

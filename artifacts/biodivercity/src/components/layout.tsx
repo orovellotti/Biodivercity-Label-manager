@@ -5,7 +5,7 @@ import { useLogoutMutation, useMarkNotificationReadMutation } from "@/hooks/use-
 import { useListNotifications } from "@workspace/api-client-react";
 import { 
   LayoutDashboard, FolderOpen, FileCheck, ShieldCheck, 
-  Users, Bell, LogOut, Menu, X, ChevronDown
+  Users, Bell, LogOut, Menu, X, ChevronDown, Mail, Download
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button, Badge } from "./ui";
@@ -59,6 +59,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
               </div>
               <NavItem href="/referentials" icon={<ShieldCheck size={18} />} label="Référentiels" />
               <NavItem href="/users" icon={<Users size={18} />} label="Utilisateurs" />
+              <NavItem href="/email-templates" icon={<Mail size={18} />} label="Modèles d'e-mail" />
+              <NavItem href="/exports" icon={<Download size={18} />} label="Exports" />
             </>
           )}
         </div>

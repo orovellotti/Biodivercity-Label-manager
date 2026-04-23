@@ -14,4 +14,6 @@ export const UpdateUserRequestRole = {
   evaluator: "evaluator",
   verifier: "verifier",
   owner: "owner",
+  amo: "amo",
+  stakeholder: "stakeholder",
 } as const;

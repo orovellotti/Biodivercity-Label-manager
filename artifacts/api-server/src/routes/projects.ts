@@ -42,11 +42,32 @@ async function getProjectWithUsers(projectId: number) {
 
   if (!rows.length) return null;
   const row = rows[0];
+  let amoName: string | null = null;
+  if (row.project.amoId) {
+    const [a] = await db
+      .select({ fullName: ownerAlias.fullName })
+      .from(ownerAlias)
+      .where(eq(ownerAlias.id, row.project.amoId));
+    amoName = a?.fullName ?? null;
+  }
   return {
     ...row.project,
     ownerName: row.ownerName,
     evaluatorName: row.evaluatorName,
     verifierName: row.verifierName,
+    amoName,
+  };
+}
+
+function extraProjectFields(p: Awaited<ReturnType<typeof getProjectWithUsers>>) {
+  if (!p) return {};
+  return {
+    amoId: p.amoId ?? null,
+    amoName: p.amoName ?? null,
+    contractStatus: p.contractStatus,
+    paymentStatus: p.paymentStatus,
+    certificateCode: p.certificateCode ?? null,
+    officialRegistrationAt: p.officialRegistrationAt ?? null,
   };
 }
 
@@ -191,9 +212,8 @@ router.get("/projects/:id", async (req, res): Promise<void> => {
     .limit(20);
 
   const formatted = formatProject(full);
-  res.json(
-    GetProjectResponse.parse({
-      ...formatted,
+  const parsed = GetProjectResponse.parse({
+    ...formatted,
       documents: docs.map((d) => ({
         id: d.doc.id,
         projectId: d.doc.projectId,
@@ -216,8 +236,8 @@ router.get("/projects/:id", async (req, res): Promise<void> => {
         commentType: c.comment.commentType,
         createdAt: c.comment.createdAt,
       })),
-    })
-  );
+    });
+  res.json({ ...parsed, ...extraProjectFields(full) });
 });
 
 router.patch("/projects/:id", async (req, res): Promise<void> => {

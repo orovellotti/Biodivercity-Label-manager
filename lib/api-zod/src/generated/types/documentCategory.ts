@@ -14,4 +14,8 @@ export const DocumentCategory = {
   report: "report",
   certificate: "certificate",
   other: "other",
+  plan: "plan",
+  photo: "photo",
+  contract: "contract",
+  invoice: "invoice",
 } as const;

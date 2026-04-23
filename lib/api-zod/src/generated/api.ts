@@ -27,7 +27,14 @@ export const LoginResponse = zod.object({
   id: zod.number(),
   email: zod.string(),
   fullName: zod.string(),
-  role: zod.enum(["admin", "evaluator", "verifier", "owner"]),
+  role: zod.enum([
+    "admin",
+    "evaluator",
+    "verifier",
+    "owner",
+    "amo",
+    "stakeholder",
+  ]),
   organization: zod.string().nullish(),
   accreditedUntil: zod.date().nullish(),
 });
@@ -39,7 +46,14 @@ export const GetMeResponse = zod.object({
   id: zod.number(),
   email: zod.string(),
   fullName: zod.string(),
-  role: zod.enum(["admin", "evaluator", "verifier", "owner"]),
+  role: zod.enum([
+    "admin",
+    "evaluator",
+    "verifier",
+    "owner",
+    "amo",
+    "stakeholder",
+  ]),
   organization: zod.string().nullish(),
   accreditedUntil: zod.date().nullish(),
 });
@@ -48,7 +62,9 @@ export const GetMeResponse = zod.object({
  * @summary List users
  */
 export const ListUsersQueryParams = zod.object({
-  role: zod.enum(["admin", "evaluator", "verifier", "owner"]).optional(),
+  role: zod
+    .enum(["admin", "evaluator", "verifier", "owner", "amo", "stakeholder"])
+    .optional(),
   search: zod.coerce.string().optional(),
 });
 
@@ -56,7 +72,14 @@ export const ListUsersResponseItem = zod.object({
   id: zod.number(),
   email: zod.string(),
   fullName: zod.string(),
-  role: zod.enum(["admin", "evaluator", "verifier", "owner"]),
+  role: zod.enum([
+    "admin",
+    "evaluator",
+    "verifier",
+    "owner",
+    "amo",
+    "stakeholder",
+  ]),
   organization: zod.string().nullish(),
   accreditedUntil: zod.date().nullish(),
   active: zod.boolean(),
@@ -71,7 +94,14 @@ export const CreateUserBody = zod.object({
   email: zod.string(),
   password: zod.string(),
   fullName: zod.string(),
-  role: zod.enum(["admin", "evaluator", "verifier", "owner"]),
+  role: zod.enum([
+    "admin",
+    "evaluator",
+    "verifier",
+    "owner",
+    "amo",
+    "stakeholder",
+  ]),
   organization: zod.string().optional(),
   accreditedUntil: zod.date().optional(),
 });
@@ -87,7 +117,14 @@ export const GetUserResponse = zod.object({
   id: zod.number(),
   email: zod.string(),
   fullName: zod.string(),
-  role: zod.enum(["admin", "evaluator", "verifier", "owner"]),
+  role: zod.enum([
+    "admin",
+    "evaluator",
+    "verifier",
+    "owner",
+    "amo",
+    "stakeholder",
+  ]),
   organization: zod.string().nullish(),
   accreditedUntil: zod.date().nullish(),
   active: zod.boolean(),
@@ -103,7 +140,9 @@ export const UpdateUserParams = zod.object({
 
 export const UpdateUserBody = zod.object({
   fullName: zod.string().optional(),
-  role: zod.enum(["admin", "evaluator", "verifier", "owner"]).optional(),
+  role: zod
+    .enum(["admin", "evaluator", "verifier", "owner", "amo", "stakeholder"])
+    .optional(),
   organization: zod.string().optional(),
   accreditedUntil: zod.date().optional(),
   active: zod.boolean().optional(),
@@ -113,7 +152,14 @@ export const UpdateUserResponse = zod.object({
   id: zod.number(),
   email: zod.string(),
   fullName: zod.string(),
-  role: zod.enum(["admin", "evaluator", "verifier", "owner"]),
+  role: zod.enum([
+    "admin",
+    "evaluator",
+    "verifier",
+    "owner",
+    "amo",
+    "stakeholder",
+  ]),
   organization: zod.string().nullish(),
   accreditedUntil: zod.date().nullish(),
   active: zod.boolean(),
@@ -268,7 +314,16 @@ export const GetProjectResponse = zod.object({
       fileName: zod.string(),
       fileType: zod.string(),
       fileSize: zod.number(),
-      category: zod.enum(["proof", "report", "certificate", "other"]),
+      category: zod.enum([
+        "proof",
+        "report",
+        "certificate",
+        "other",
+        "plan",
+        "photo",
+        "contract",
+        "invoice",
+      ]),
       uploadedById: zod.number(),
       uploadedByName: zod.string(),
       createdAt: zod.date(),
@@ -674,7 +729,16 @@ export const ListProjectDocumentsResponseItem = zod.object({
   fileName: zod.string(),
   fileType: zod.string(),
   fileSize: zod.number(),
-  category: zod.enum(["proof", "report", "certificate", "other"]),
+  category: zod.enum([
+    "proof",
+    "report",
+    "certificate",
+    "other",
+    "plan",
+    "photo",
+    "contract",
+    "invoice",
+  ]),
   uploadedById: zod.number(),
   uploadedByName: zod.string(),
   createdAt: zod.date(),
@@ -694,7 +758,16 @@ export const UploadDocumentBody = zod.object({
   fileName: zod.string(),
   fileType: zod.string(),
   fileSize: zod.number(),
-  category: zod.enum(["proof", "report", "certificate", "other"]),
+  category: zod.enum([
+    "proof",
+    "report",
+    "certificate",
+    "other",
+    "plan",
+    "photo",
+    "contract",
+    "invoice",
+  ]),
   criterionId: zod.number().optional(),
   content: zod.string().optional(),
 });
@@ -762,6 +835,8 @@ export const ListNotificationsResponseItem = zod.object({
     "correction",
     "deadline",
     "assignment",
+    "billing",
+    "chat",
   ]),
   projectId: zod.number().nullish(),
   projectName: zod.string().nullish(),

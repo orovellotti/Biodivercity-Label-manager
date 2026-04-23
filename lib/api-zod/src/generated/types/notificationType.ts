@@ -15,4 +15,6 @@ export const NotificationType = {
   correction: "correction",
   deadline: "deadline",
   assignment: "assignment",
+  billing: "billing",
+  chat: "chat",
 } as const;

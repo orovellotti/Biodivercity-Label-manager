@@ -14,4 +14,8 @@ export const UploadDocumentRequestCategory = {
   report: "report",
   certificate: "certificate",
   other: "other",
+  plan: "plan",
+  photo: "photo",
+  contract: "contract",
+  invoice: "invoice",
 } as const;
