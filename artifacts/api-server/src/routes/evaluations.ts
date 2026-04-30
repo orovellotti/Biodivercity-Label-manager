@@ -109,6 +109,24 @@ router.post("/projects/:id/evaluations", async (req, res): Promise<void> => {
 
   const sessionUserId = getSessionUserId(req.cookies?.session);
 
+  // Validate that score is within [0, criterion.maxPoints]
+  const [criterionForCheck] = await db
+    .select()
+    .from(criteriaTable)
+    .where(eq(criteriaTable.id, parsed.data.criterionId));
+  if (!criterionForCheck) {
+    res.status(404).json({ error: "Critère introuvable" });
+    return;
+  }
+  if (parsed.data.score !== null && parsed.data.score !== undefined) {
+    if (parsed.data.score < 0 || parsed.data.score > criterionForCheck.maxPoints) {
+      res.status(400).json({
+        error: `La note doit être comprise entre 0 et ${criterionForCheck.maxPoints} pour le critère ${criterionForCheck.code}`,
+      });
+      return;
+    }
+  }
+
   const [existing] = await db
     .select()
     .from(evaluationsTable)

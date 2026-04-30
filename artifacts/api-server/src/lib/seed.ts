@@ -1,4 +1,5 @@
 import { db, usersTable, referentialsTable, criteriaTable, projectsTable, evaluationsTable, commentsTable, notificationsTable, emailTemplatesTable, chatMessagesTable } from "@workspace/db";
+import { CONSTRUCTION_ACTIONS } from "./referential-construction";
 import { hashPassword } from "../routes/auth";
 import { eq } from "drizzle-orm";
 
@@ -104,22 +105,18 @@ export async function seedDatabase() {
     eligibilityRules: "no_de_and_one_a",
   }).returning();
 
-  const criteriaData = [
-    { code: "E1.1", name: "Stratégie biodiversité", axisNumber: 1, weight: 1.5, maxPoints: 10, orderIndex: 1, description: "Définition d'une stratégie biodiversité cohérente avec le contexte du site" },
-    { code: "E1.2", name: "Connaissance du site", axisNumber: 1, weight: 1, maxPoints: 10, orderIndex: 2, description: "Diagnostic écologique initial du site (faune, flore, habitats)" },
-    { code: "E1.3", name: "Cahier des charges biodiversité", axisNumber: 1, weight: 1, maxPoints: 10, orderIndex: 3, description: "Intégration des enjeux biodiversité dans les cahiers des charges" },
-    { code: "E1.4", name: "Diffusion des connaissances", axisNumber: 1, weight: 0.5, maxPoints: 10, orderIndex: 4, description: "Actions de sensibilisation et partage des connaissances" },
-    { code: "M2.1", name: "Parti pris écologique", axisNumber: 2, weight: 1.5, maxPoints: 10, orderIndex: 1, description: "Choix d'aménagement favorables à la biodiversité" },
-    { code: "M2.2", name: "Aménagements végétaux", axisNumber: 2, weight: 1, maxPoints: 10, orderIndex: 2, description: "Conception de strates végétales diversifiées et adaptées" },
-    { code: "M2.3", name: "Gestion écologique", axisNumber: 2, weight: 1, maxPoints: 10, orderIndex: 3, description: "Plan de gestion écologique différencié" },
-    { code: "M2.4", name: "Refuges et habitats", axisNumber: 2, weight: 1, maxPoints: 10, orderIndex: 4, description: "Installation de nichoirs, hôtels à insectes, mares" },
-    { code: "B3.1", name: "Préservation des espèces", axisNumber: 3, weight: 1.5, maxPoints: 10, orderIndex: 1, description: "Mesures de préservation des espèces présentes sur le site" },
-    { code: "B3.2", name: "Biotopes utiles", axisNumber: 3, weight: 1, maxPoints: 10, orderIndex: 2, description: "Création et maintien de biotopes fonctionnels" },
-    { code: "B3.3", name: "Connectivité écologique", axisNumber: 3, weight: 1, maxPoints: 10, orderIndex: 3, description: "Contribution aux corridors écologiques et trame verte" },
-    { code: "U4.1", name: "Services écosystémiques", axisNumber: 4, weight: 1, maxPoints: 10, orderIndex: 1, description: "Services rendus par la biodiversité aux usagers" },
-    { code: "U4.2", name: "Mise en scène du vivant", axisNumber: 4, weight: 1, maxPoints: 10, orderIndex: 2, description: "Intégration esthétique et pédagogique de la nature" },
-    { code: "U4.3", name: "Bien-être et biophilie", axisNumber: 4, weight: 1, maxPoints: 10, orderIndex: 3, description: "Contribution au bien-être des usagers par le contact avec la nature" },
-  ];
+  // Référentiel officiel BiodiverCity Construction (Manuel technique CIBI v1.1) :
+  // 4 axes / 26 préoccupations / 68 objectifs / 85 actions
+  const criteriaData = CONSTRUCTION_ACTIONS.map((a, i) => ({
+    code: a.code,
+    name: a.name,
+    description: `${a.preoccupation} — ${a.objectif}`,
+    axisNumber: a.axisNumber,
+    weight: a.weight,
+    maxPoints: a.maxPoints,
+    requiredProofs: `${a.preoccupation} | ${a.objectif}`,
+    orderIndex: i + 1,
+  }));
 
   await db.insert(criteriaTable).values(
     criteriaData.map((c) => ({ ...c, referentialId: ref.id }))
@@ -306,116 +303,82 @@ export async function seedDatabase() {
 
   const proj1Criteria = await db.select().from(criteriaTable).where(eq(criteriaTable.referentialId, ref.id));
 
+  // Helper: pick a deterministic 1..maxPoints score from a per-axis distribution,
+  // rotating through the distribution by orderIndex so all 85 actions get a value.
+  const pickScore = (c: { axisNumber: number; orderIndex: number; maxPoints: number }, dist: Record<number, number[]>) => {
+    const arr = dist[c.axisNumber] ?? [Math.round(c.maxPoints * 0.75)];
+    const v = arr[(c.orderIndex - 1) % arr.length];
+    return Math.min(c.maxPoints, Math.max(0, v));
+  };
+
+  // Biotope (certifié, niveau A-) — distribution 1..4
   for (const c of proj1Criteria) {
-    const scores: Record<number, number[]> = {
-      1: [9, 8, 8, 7],
-      2: [9, 9, 8, 8],
-      3: [8, 8, 7],
-      4: [9, 8, 9],
-    };
-    const axisScores = scores[c.axisNumber] ?? [8];
-    const scoreIndex = c.orderIndex - 1;
-    const score = axisScores[scoreIndex] ?? 8;
+    const score = pickScore(c, { 1: [4, 3, 4, 4, 3, 4], 2: [4, 4, 3, 4, 3, 4, 4], 3: [3, 4, 4, 3], 4: [4, 4, 3, 4, 3] });
     await db.insert(evaluationsTable).values({
       projectId: projBiotope.id,
       criterionId: c.id,
       score,
-      justification: `Évaluation du critère ${c.code} pour Biotope Lille. ${c.name} : performance ${score >= 8 ? 'exemplaire' : 'satisfaisante'}. Score: ${score}/10`,
+      justification: `Évaluation du critère ${c.code} pour Biotope Lille. ${c.name} : performance ${score >= 3 ? 'exemplaire' : 'satisfaisante'}. Score : ${score}/${c.maxPoints}`,
       evaluatorId: evaluator.id,
     });
   }
 
+  // Issy Cœur de Ville (certifié, niveau A) — quasi tous les critères à 4
   for (const c of proj1Criteria) {
-    const scores: Record<number, number[]> = {
-      1: [10, 9, 9, 8],
-      2: [9, 10, 8, 9],
-      3: [9, 9, 8],
-      4: [10, 9, 9],
-    };
-    const axisScores = scores[c.axisNumber] ?? [9];
-    const scoreIndex = c.orderIndex - 1;
-    const score = axisScores[scoreIndex] ?? 9;
+    const score = pickScore(c, { 1: [4, 4, 4, 3, 4, 4], 2: [4, 4, 4, 3, 4, 4, 4], 3: [4, 4, 3, 4], 4: [4, 4, 4, 3, 4] });
     await db.insert(evaluationsTable).values({
       projectId: projIssy.id,
       criterionId: c.id,
       score,
-      justification: `Évaluation du critère ${c.code} pour Issy Cœur de Ville. ${c.name} : la forêt urbaine de 7 000 m² démontre une ambition remarquable. Score: ${score}/10`,
+      justification: `Évaluation du critère ${c.code} pour Issy Cœur de Ville. ${c.name} : la forêt urbaine de 7 000 m² démontre une ambition remarquable. Score : ${score}/${c.maxPoints}`,
       evaluatorId: evaluator2.id,
     });
   }
 
+  // Eikenøtt (certifié, niveau B+)
   for (const c of proj1Criteria) {
-    const scores: Record<number, number[]> = {
-      1: [8, 9, 7, 8],
-      2: [8, 8, 9, 7],
-      3: [7, 8, 7],
-      4: [8, 7, 8],
-    };
-    const axisScores = scores[c.axisNumber] ?? [8];
-    const scoreIndex = c.orderIndex - 1;
-    const score = axisScores[scoreIndex] ?? 8;
+    const score = pickScore(c, { 1: [3, 4, 3, 3, 4, 3], 2: [3, 4, 3, 3, 4, 3, 3], 3: [3, 3, 4, 3], 4: [3, 4, 3, 3, 4] });
     await db.insert(evaluationsTable).values({
       projectId: projEikenott.id,
       criterionId: c.id,
       score,
-      justification: `Évaluation ${c.code} – Eikenøtt. Quartier sans voiture avec 2,1 ha de prairies fleuries. ${c.name} : score ${score}/10`,
+      justification: `Évaluation ${c.code} – Eikenøtt. Quartier sans voiture avec 2,1 ha de prairies fleuries. ${c.name} : score ${score}/${c.maxPoints}`,
       evaluatorId: evaluator.id,
     });
   }
 
+  // Cap 3000 (en cours, partiel — niveau C+)
   for (const c of proj1Criteria) {
-    const scores: Record<number, number[]> = {
-      1: [7, 6, 7, 5],
-      2: [8, 7, 6, 7],
-      3: [7, 6, 6],
-      4: [7, 8, 7],
-    };
-    const axisScores = scores[c.axisNumber] ?? [7];
-    const scoreIndex = c.orderIndex - 1;
-    const score = axisScores[scoreIndex] ?? 7;
+    const score = pickScore(c, { 1: [3, 2, 3, 2, 3, 2], 2: [3, 2, 2, 3, 2, 3, 2], 3: [2, 3, 2, 3], 4: [3, 2, 3, 2, 3] });
     await db.insert(evaluationsTable).values({
       projectId: projCap3000.id,
       criterionId: c.id,
       score,
-      justification: `Évaluation en cours – ${c.code} – Cap 3000. 17 760 m² de jardins créés en zone littorale. Score provisoire: ${score}/10`,
+      justification: `Évaluation en cours – ${c.code} – Cap 3000. 17 760 m² de jardins créés en zone littorale. Score provisoire : ${score}/${c.maxPoints}`,
       evaluatorId: evaluator.id,
     });
   }
 
+  // Seine Musicale (en cours d'audit, niveau A-)
   for (const c of proj1Criteria) {
-    const scores: Record<number, number[]> = {
-      1: [9, 8, 8, 7],
-      2: [8, 9, 8, 9],
-      3: [9, 8, 8],
-      4: [10, 9, 9],
-    };
-    const axisScores = scores[c.axisNumber] ?? [8];
-    const scoreIndex = c.orderIndex - 1;
-    const score = axisScores[scoreIndex] ?? 8;
+    const score = pickScore(c, { 1: [4, 3, 4, 3, 4, 4], 2: [4, 4, 3, 4, 4, 3, 4], 3: [4, 3, 4, 3], 4: [4, 4, 3, 4, 4] });
     await db.insert(evaluationsTable).values({
       projectId: projSeineMusicale.id,
       criterionId: c.id,
       score,
-      justification: `Évaluation ${c.code} – Seine Musicale. 6 755 m² de jardins sur le toit de l'île Seguin. ${c.name} : ${score}/10`,
+      justification: `Évaluation ${c.code} – Seine Musicale. 6 755 m² de jardins sur le toit de l'île Seguin. ${c.name} : ${score}/${c.maxPoints}`,
       evaluatorId: evaluator2.id,
     });
   }
 
+  // Hub Bolloré Logistics (préliminaire, contraintes — niveau C/D)
   for (const c of proj1Criteria) {
-    const scores: Record<number, number[]> = {
-      1: [6, 5, 5, 4],
-      2: [6, 5, 4, 5],
-      3: [5, 5, 4],
-      4: [6, 5, 5],
-    };
-    const axisScores = scores[c.axisNumber] ?? [5];
-    const scoreIndex = c.orderIndex - 1;
-    const score = axisScores[scoreIndex] ?? 5;
+    const score = pickScore(c, { 1: [2, 1, 2, 2, 1, 2], 2: [2, 1, 2, 1, 2, 1, 2], 3: [1, 2, 1, 2], 4: [2, 1, 2, 1, 2] });
     await db.insert(evaluationsTable).values({
       projectId: projBollore.id,
       criterionId: c.id,
       score,
-      justification: `Évaluation préliminaire ${c.code} – Hub Bolloré Logistics. Contexte aéroportuaire contraignant. Score initial: ${score}/10`,
+      justification: `Évaluation préliminaire ${c.code} – Hub Bolloré Logistics. Contexte aéroportuaire contraignant. Score initial : ${score}/${c.maxPoints}`,
       evaluatorId: evaluator2.id,
     });
   }

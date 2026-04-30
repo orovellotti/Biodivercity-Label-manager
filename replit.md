@@ -135,4 +135,8 @@ Every package extends `tsconfig.base.json` with `composite: true`. Root `tsconfi
 - **Orée du Lac** – Bordeaux (corridors écologiques) — Draft
 - **Hub Bolloré Logistics** – Roissy CDG (35 000 m² entrepôts) — Evaluating
 
-7 users, 2 referentials (Construction + Life) with 14 criteria each across 4 axes. All certified projects have full evaluation scores.
+9+ users, 2 referentials :
+- **Construction** : référentiel officiel CIBI (Manuel technique BiodiverCity v1.1) — 4 axes / 26 préoccupations / 68 objectifs / 85 actions, codes hiérarchiques type "1.1.1.1", scoring 0–4 points par action.
+- **Life** : référentiel d'exploitation simplifié — 14 critères / scoring 0–10.
+
+All certified projects have full evaluation scores. Server-side guard rejects scores > criterion.maxPoints. Le fichier `artifacts/api-server/src/lib/referential-construction.ts` contient les 85 actions officielles (code, axe, préoccupation, objectif, libellé d'action).
