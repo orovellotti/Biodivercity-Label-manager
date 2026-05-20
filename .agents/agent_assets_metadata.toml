@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "e6KFWkHe_buJB3PI1iuhd"
+uri = "file://PLATEFORME.md"
+type = "text"
+title = "Description de la plateforme BiodiverCity Label"
